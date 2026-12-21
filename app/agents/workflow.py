@@ -68,8 +68,8 @@ def order_agent(s):
 @rius.observe
 def policy_agent(s):
     passages = search_policies(s['question'])
-    event(s['thread_id'], 'policy_agent', {'source': 'pinecone', 'matches': len(passages)})
-    return {'policy': '\n\n'.join(passages), 'policy_source': 'pinecone'}
+    event(s['thread_id'], 'policy_agent', {'source': 'supabase-pgvector', 'matches': len(passages)})
+    return {'policy': '\n\n'.join(passages), 'policy_source': 'supabase-pgvector'}
 
 def route(s):
     return 'order_agent' if s['intent'] in ('refund', 'status') else ('policy_agent' if s['intent']=='policy' else 'answer_agent')

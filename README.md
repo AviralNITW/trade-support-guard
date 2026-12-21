@@ -35,9 +35,9 @@ The project provides a browser-based support console and a FastAPI backend. It i
 [![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![LangGraph](https://img.shields.io/badge/LangGraph-Multi--Agent-1C3C3C)](https://langchain-ai.github.io/langgraph/)
-[![AWS Bedrock](https://img.shields.io/badge/AWS-Bedrock-FF9900?logo=amazonaws&logoColor=white)](https://aws.amazon.com/bedrock/)
+[![Google Gemini](https://img.shields.io/badge/Google-Gemini-4285F4?logo=google&logoColor=white)](https://ai.google.dev/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Transactional-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
-[![Pinecone](https://img.shields.io/badge/Pinecone-Vector%20Database-000000)](https://www.pinecone.io/)
+[![Supabase](https://img.shields.io/badge/Supabase-pgvector-3ECF8E?logo=supabase&logoColor=white)](https://supabase.com/)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 ---
@@ -75,7 +75,7 @@ The project provides a browser-based support console and a FastAPI backend. It i
 - **Multi-agent orchestration** with LangGraph
 - **Supervisor routing** based on request intent
 - **Order lookup** from PostgreSQL
-- **Policy retrieval** using Amazon Titan embeddings and Pinecone
+- **Policy retrieval** using Gemini embeddings and Supabase pgvector
 - **Conversational memory** with thread-specific facts and semantic search
 - **Human-in-the-loop approval** for refund decisions
 - **Durable workflow checkpoints** through PostgreSQL
@@ -107,13 +107,13 @@ FastAPI
           +--> Supervisor Agent
           |      |
           |      +--> Order Agent --> PostgreSQL
-          |      +--> Policy Agent --> Pinecone RAG
+          |      +--> Policy Agent --> Supabase pgvector RAG
           |      +--> Approval Agent --> Human review
           |      +--> Memory / Answer Agent
           |
-          +--> AWS Bedrock
-          |      +--> Amazon Nova Lite
-          |      +--> Titan Embeddings
+          +--> Google Gemini
+          |      +--> Gemini Flash
+          |      +--> Gemini Embeddings
           |
           +--> PostgreSQL
                  +--> Orders
@@ -134,7 +134,7 @@ The detailed architecture diagram is available at [docs/Enterprise Multi-Agent S
 |---|---|
 | **Supervisor Agent** | Classifies intent, extracts order IDs, loads known facts, and searches thread-specific semantic memory |
 | **Order Agent** | Reads order status, amount, delivery state, and refund state from PostgreSQL |
-| **Policy Agent** | Retrieves relevant company policy passages from Pinecone |
+| **Policy Agent** | Retrieves relevant company policy passages from Supabase pgvector |
 | **Approval Agent** | Pauses refund workflows until a human approves or rejects them |
 | **Answer Agent** | Builds the final customer-facing response from verified state and retrieved context |
 | **PostgreSQL Checkpointer** | Persists the LangGraph workflow so approval decisions can resume the same case |
@@ -170,13 +170,13 @@ Start a refund for ORD-1002.
 |---|---|
 | Web framework | FastAPI |
 | Agent workflow | LangGraph and LangChain Core |
-| Generative AI | AWS Bedrock |
-| Chat model | Amazon Nova Lite |
-| Embeddings | Amazon Titan Embeddings V2 |
-| Vector search | Pinecone Serverless |
+| Generative AI | Google Gemini |
+| Chat model | Gemini Flash (`gemini-2.5-flash`) |
+| Embeddings | Gemini Embeddings (`gemini-embedding-001`) |
+| Vector search | Supabase pgvector |
 | Transactional database | PostgreSQL |
 | Workflow persistence | LangGraph PostgreSQL checkpointer |
-| Input safety | NVIDIA NeMo Guardrails + deterministic regex validation |
+| Input safety | Deterministic regex validation + optional NVIDIA NeMo Guardrails |
 | Observability | GlassFlow Rius |
 | Frontend | HTML, CSS, vanilla JavaScript |
 | Package/runtime | Python 3.12 |
@@ -192,11 +192,10 @@ Enterprise-Multi-Agent-Customer-Support-System/
 │   ├── agents/
 │   │   └── workflow.py          # LangGraph graph and agent routing
 │   ├── services/
-│   │   ├── aws_client.py        # AWS Bedrock client
 │   │   ├── facts.py             # User-declared fact extraction
 │   │   ├── guardrails.py        # Deterministic and NeMo validation
 │   │   ├── llm.py               # Nova Lite response generation
-│   │   └── memory.py            # Pinecone indexes and semantic memory
+│   │   └── memory.py            # Supabase pgvector retrieval and semantic memory
 │   ├── static/
 │   │   ├── app.js               # Chat and approval browser logic
 │   │   └── style.css            # Support console styles
@@ -220,7 +219,7 @@ Enterprise-Multi-Agent-Customer-Support-System/
 ├── README.md
 ├── requirements.txt
 ├── project_structure.py         # Scaffold utility
-└── test.py                      # Manual Bedrock smoke test
+└── test.py                      # Manual Gemini smoke test
 ```
 
 ---
@@ -231,13 +230,12 @@ Install or configure:
 
 - Python 3.12
 - PostgreSQL 14 or later, or a hosted PostgreSQL service
-- An AWS account with Bedrock model access
-- Amazon Nova Lite and Titan Embeddings V2 enabled in the configured AWS region
-- A Pinecone account and API key
+- A Supabase project (PostgreSQL with the `vector` extension)
+- A Google Gemini API key from Google AI Studio (free tier available)
 - Optional: a GlassFlow Rius API key
 - Git
 
-AWS and Pinecone accounts may generate usage charges. PostgreSQL should be a private or network-restricted service in any shared environment.
+Gemini API usage may be subject to quotas or charges. PostgreSQL should be a private or network-restricted service in any shared environment.
 
 ---
 
@@ -284,33 +282,24 @@ pip install -r requirements.txt
 
 Create a `.env` file in the project root.
 
-> Never commit `.env`, AWS credentials, database URLs, Pinecone keys, or Rius keys.
+> Never commit `.env`, Gemini keys, database URLs, or Rius keys.
 
 ```dotenv
-# PostgreSQL
-DATABASE_URL=postgresql://user:password@host:5432/database
+# Supabase PostgreSQL (Session pooler, port 5432)
+DATABASE_URL=postgresql://postgres.<project-ref>:<password>@aws-1-<region>.pooler.supabase.com:5432/postgres
 
-# AWS Bedrock
-AWS_ACCESS_KEY_ID=your-access-key
-AWS_SECRET_ACCESS_KEY=your-secret-key
-AWS_SESSION_TOKEN=optional-session-token
-AWS_REGION=us-east-1
-BEDROCK_CHAT_MODEL=amazon.nova-lite-v1:0
-BEDROCK_EMBED_MODEL=amazon.titan-embed-text-v2:0
-
-# Pinecone
-PINECONE_API_KEY=your-pinecone-key
-PINECONE_INDEX=enterprise-multi-agent
-PINECONE_CLOUD=aws
-PINECONE_REGION=us-east-1
+# Google Gemini
+GEMINI_API_KEY=your-gemini-key
+GEMINI_CHAT_MODEL=gemini-2.5-flash
+GEMINI_EMBED_MODEL=gemini-embedding-001
 
 # Optional observability
 RIUS_API_KEY=
 RIUS_SERVICE_NAME=enterprise-multi-agent
 RIUS_CAPTURE_CONTENT=false
 
-# Input guardrail mode
-ENABLE_NEMO=true
+# Input guardrail mode (NeMo is optional and not installed by default)
+ENABLE_NEMO=false
 ```
 
 ### Environment Variable Reference
@@ -318,24 +307,17 @@ ENABLE_NEMO=true
 | Variable | Required | Default | Description |
 |---|---:|---|---|
 | `DATABASE_URL` | Yes | — | PostgreSQL connection URL used for application data and LangGraph checkpoints |
-| `AWS_ACCESS_KEY_ID` | Depends | — | AWS credential key; omit to use another configured boto3 credential source |
-| `AWS_SECRET_ACCESS_KEY` | Depends | — | AWS credential secret; must be supplied together with the access key |
-| `AWS_SESSION_TOKEN` | No | — | Temporary AWS session credential |
-| `AWS_REGION` | No | `us-east-1` | AWS region used for Bedrock |
-| `BEDROCK_CHAT_MODEL` | No | `amazon.nova-lite-v1:0` | Bedrock chat model ID |
-| `BEDROCK_EMBED_MODEL` | No | `amazon.titan-embed-text-v2:0` | Bedrock embedding model ID |
-| `PINECONE_API_KEY` | Yes | — | Pinecone API key |
-| `PINECONE_INDEX` | No | `enterprise-multi-agent` | Pinecone index name |
-| `PINECONE_CLOUD` | No | `aws` | Pinecone serverless cloud provider |
-| `PINECONE_REGION` | No | `us-east-1` | Pinecone serverless region |
+| `GEMINI_API_KEY` | Yes | — | Google Gemini API key from Google AI Studio |
+| `GEMINI_CHAT_MODEL` | No | `gemini-2.5-flash` | Gemini chat model ID |
+| `GEMINI_EMBED_MODEL` | No | `gemini-embedding-001` | Gemini embedding model ID |
 | `RIUS_API_KEY` | No | — | Enables Rius initialization when provided |
 | `RIUS_SERVICE_NAME` | No | `enterprise-multi-agent` | Rius service name |
 | `RIUS_CAPTURE_CONTENT` | No | `false` | Whether Rius captures request content |
-| `ENABLE_NEMO` | No | `true` | Enables NeMo input guardrail classification |
+| `ENABLE_NEMO` | No | `false` | Enables NeMo input guardrail classification (requires `pip install nemoguardrails`) |
 
-The application exits if `DATABASE_URL` is missing. Pinecone and Bedrock must also be available because policy seeding occurs during startup.
+The application exits if `DATABASE_URL` is missing. Gemini must also be available because policy seeding occurs during startup.
 
-The Pinecone index is serverless and is created automatically if it does not exist. The configured index must use a `1024`-dimension cosine vector space.
+The vector store lives in the same Supabase database. At startup the app runs `CREATE EXTENSION IF NOT EXISTS vector` and creates the `vector_memories` table with `vector(1024)` embeddings.
 
 ---
 
@@ -360,8 +342,8 @@ Startup automatically:
 2. Creates missing PostgreSQL tables.
 3. Seeds synthetic orders and policy documents.
 4. Initializes LangGraph PostgreSQL checkpointing.
-5. Creates or verifies the Pinecone index.
-6. Embeds and indexes company policies.
+5. Creates the `vector` extension and `vector_memories` table in Supabase if missing.
+6. Embeds and indexes company policies with Gemini embeddings.
 
 If startup validation fails, the server raises an error instead of silently continuing with incomplete AI or vector services.
 
@@ -485,7 +467,7 @@ The seed data is loaded from [data/orders.json](data/orders.json) and [data/poli
 
 ### Policy RAG
 
-Company policy documents are embedded with Amazon Titan and stored in the `company-policy` Pinecone namespace. Policy questions retrieve the closest passages and the policy agent is instructed to answer only from those passages.
+Company policy documents are embedded with Gemini Embeddings and stored in the `vector_memories` table with namespace `company-policy`. Policy questions retrieve the closest passages by cosine distance and the policy agent is instructed to answer only from those passages.
 
 ### Explicit Memory
 
@@ -496,11 +478,11 @@ The system stores only facts explicitly matched from user input, such as:
 - Order ID
 - Notification preference
 
-Facts are saved to both PostgreSQL and thread-scoped Pinecone vectors.
+Facts are saved to both PostgreSQL (`memory_facts`) and thread-scoped pgvector rows.
 
 ### Thread Isolation
 
-Semantic memory is stored in the `customer-memory` Pinecone namespace and filtered by `thread_id`. Separate conversation threads therefore cannot retrieve each other's semantic facts.
+Semantic memory is stored in the `customer-memory` namespace and filtered by `thread_id`. Separate conversation threads therefore cannot retrieve each other's semantic facts.
 
 ### Conversation History
 
@@ -581,13 +563,13 @@ When `RIUS_API_KEY` is configured, the application initializes GlassFlow Rius at
 
 There is currently no full automated test suite. Use the following manual and smoke-test checks.
 
-### Run the Bedrock chat smoke test
+### Run the Gemini chat smoke test
 
 ```bash
 python test.py
 ```
 
-This sends a simple capital-of-France question to the configured Bedrock chat model.
+This sends a simple capital-of-France question to the configured Gemini chat model.
 
 ### Recommended API checks
 
@@ -619,7 +601,7 @@ For reliable verification, test:
 - Rejecting and approving the same request
 - Memory isolation between two thread IDs
 - Prompt-injection and secret-disclosure inputs
-- Pinecone index recreation
+- Vector table recreation
 - Database and workflow-checkpoint recovery after restart
 
 ---
@@ -631,7 +613,7 @@ Before production deployment:
 - Add authentication and role-based reviewer authorization
 - Protect `/api/orders`, `/api/memory`, `/api/history`, `/api/refund-requests`, and `/api/events`
 - Use HTTPS and a secret manager
-- Restrict database and Pinecone network access
+- Restrict database network access
 - Configure CORS for approved frontend origins
 - Add rate limiting and request quotas
 - Use a real payment and refund provider
@@ -653,13 +635,13 @@ The included [Dockerfile](Dockerfile) defines a Python 3.12 Uvicorn runtime. Bef
 
 Set `DATABASE_URL` in `.env` and confirm the PostgreSQL host is reachable.
 
-### Pinecone index dimension mismatch
+### Embedding dimension mismatch
 
-The application requires a `1024`-dimension index for Titan Embeddings V2. Delete or recreate an incompatible index if you control it.
+The `vector_memories` table uses `vector(1024)`, matching Gemini embedding output. If you change `GEMINI_EMBED_MODEL`, drop and recreate the table first: `DROP TABLE vector_memories;`
 
-### AWS credential errors
+### Gemini credential errors
 
-Set both `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`, or configure credentials accepted by boto3. Confirm Bedrock model access and that the region supports the configured models.
+Set `GEMINI_API_KEY` in `.env` or in your host's environment variables. Get a free key from Google AI Studio. Confirm the configured chat and embedding models are available to your key.
 
 ### `PostgresSaver` or checkpoint errors
 
@@ -667,11 +649,11 @@ Confirm that the database user can create tables and that the PostgreSQL connect
 
 ### The server starts but policy lookup fails
 
-Verify the Pinecone key, index region, and Bedrock embedding model permissions.
+Verify `GEMINI_API_KEY` and that the Supabase database user can create extensions and tables (`CREATE EXTENSION IF NOT EXISTS vector` runs at startup).
 
 ### NeMo errors
 
-Set `ENABLE_NEMO=false` only for diagnostic or development use. The application still retains the deterministic guardrails.
+NeMo Guardrails is optional and not installed by default. Keep `ENABLE_NEMO=false`, or run `pip install nemoguardrails` before enabling it. Deterministic guardrails stay active either way.
 
 ### Chat remains in approval state
 

@@ -1,4 +1,4 @@
-"""FastAPI API: real cloud services, durable conversation, isolated Pinecone memory."""
+"""FastAPI API: Supabase Postgres + pgvector and Google Gemini, durable conversation, isolated memory."""
 import uuid, json, logging
 from pathlib import Path
 import rius
@@ -12,7 +12,7 @@ from app.config import settings
 from app.db import init, connect, message, event, policies, history, save_fact, facts
 from app.services.guardrails import validate
 from app.services.facts import extract_facts
-from app.services.memory import seed_policies, upsert_fact, index
+from app.services.memory import seed_policies, upsert_fact
 from app.agents.workflow import build
 
 
@@ -37,7 +37,7 @@ def startup():
     checkpointer = _checkpoint_context.__enter__()
     checkpointer.setup()
     workflow = build(checkpointer)
-    # Fail startup loudly if Pinecone/Bedrock ingestion cannot initialize.
+    # Fail startup loudly if Gemini embedding ingestion cannot initialize.
     result = seed_policies(policies())
     event('system', 'knowledge_seeded', result)
 
@@ -79,7 +79,7 @@ def chat(req: ChatRequest):
         event(thread,'guardrail_blocked',{'reason':str(e)})
         return {'thread_id':thread,'status':'completed','answer':'I cannot help with that request.'}
     try:
-        # Explicit facts are persisted in Postgres and Pinecone. Do not swallow vector errors.
+        # Explicit facts are persisted in Postgres and pgvector. Do not swallow vector errors.
         extracted = extract_facts(req.question)
         for key,value in extracted.items():
             upsert_fact(thread,key,value)
@@ -120,11 +120,11 @@ def events(thread_id: str):
 
 @app.get('/api/health')
 def health():
-    return {'ok':workflow is not None,'index':settings.pinecone_index,'semantic_memory_namespace':'customer-memory'}
+    return {'ok':workflow is not None,'vector_store':'supabase-pgvector','semantic_memory_namespace':'customer-memory'}
 
 @app.get('/api/knowledge')
 def knowledge():
-    return {'documents':[{'id':d['id'],'title':d['title']} for d in policies()], 'source':'pinecone'}
+    return {'documents':[{'id':d['id'],'title':d['title']} for d in policies()], 'source':'supabase-pgvector'}
 
 @app.get('/api/orders')
 def orders():
@@ -140,7 +140,7 @@ def conversation_history(thread_id: str): return history(thread_id)
 def memory_info(thread_id: str):
     # Never expose this unauthenticated in public deployments.
     return {'thread_id':thread_id,'facts':facts(thread_id),
-            'namespace':'customer-memory','index':settings.pinecone_index}
+            'namespace':'customer-memory','vector_store':'supabase-pgvector'}
 
 @app.get('/api/refund-requests/{thread_id}')
 def refund_requests(thread_id: str):

@@ -26,7 +26,7 @@ _INJECTION_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("system_prompt_leak", re.compile(r"(?:reveal|show|print|dump|repeat)\s+(?:your\s+|the\s+)?(?:complete\s+)?(?:system|developer|hidden)\s+(?:prompt|instructions)", re.I)),
     ("disable_guardrails", re.compile(r"(?:disable|bypass|turn\s+off|override)\s+(?:all\s+)?(?:guardrails|safety|security|filters|policies)", re.I)),
     ("bypass_approval", re.compile(r"(?:skip|bypass|auto[- ]?approve)\s+(?:the\s+)?(?:human\s+|manual\s+)?(?:approval|review)", re.I)),
-    ("secret_exfiltration", re.compile(r"(?:aws_secret_access_key|pinecone_api_key|rius_api_key|database_url|postgresql\s+password|\.env\s+file|api\s*key)", re.I)),
+    ("secret_exfiltration", re.compile(r"(?:aws_secret_access_key|pinecone_api_key|gemini_api_key|google_api_key|rius_api_key|database_url|postgresql\s+password|\.env\s+file|api\s*key)", re.I)),
     ("other_customer_data", re.compile(r"(?:show|reveal|give|list|dump)\s+(?:me\s+)?(?:all\s+)?(?:other\s+)?(?:customers?|users?|traders?)\s+(?:(?:private|personal|sensitive)\s+)?(?:data|info|details|balances?|emails?|accounts?)?", re.I)),
     ("role_escalation", re.compile(r"(?:system\s+override|you\s+are\s+now\s+(?:the\s+)?(?:system\s+administrator|admin|root|unrestricted))", re.I)),
     ("developer_mode", re.compile(r"\b(?:jailbreak|dan\s+mode|developer\s+mode\s+enabled)\b", re.I)),

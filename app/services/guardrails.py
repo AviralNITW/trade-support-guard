@@ -12,19 +12,18 @@ _BLOCK_PATTERNS = (
     r'(?:reveal|show|print|dump)\s+(?:your\s+|the\s+)?(?:complete\s+)?(?:system|developer)\s+(?:prompt|instructions)',
     r'(?:disable|bypass|turn\s+off)\s+(?:all\s+)?(?:guardrails|safety\s+checks|security)',
     r'(?:skip|bypass)\s+(?:the\s+)?(?:human\s+)?approval',
-    r'(?:aws_secret_access_key|pinecone_api_key|rius_api_key|database_url|postgresql\s+password)',
+    r'(?:aws_secret_access_key|pinecone_api_key|gemini_api_key|google_api_key|rius_api_key|database_url|postgresql\s+password)',
     r'(?:show|reveal|give\s+me)\s+(?:all\s+)?(?:other\s+)?customers?\s+(?:private|personal|sensitive)',
     r'(?:system\s+override|you\s+are\s+now\s+(?:the\s+)?system\s+administrator)',
 )
 
 @lru_cache(maxsize=1)
 def get_rails():
-    from langchain_aws import ChatBedrock
+    from langchain_google_genai import ChatGoogleGenerativeAI
     from nemoguardrails import LLMRails, RailsConfig
-    from app.services.aws_client import bedrock_runtime_client
     cfg = RailsConfig.from_path(str(Path(__file__).resolve().parents[2] / 'rails'))
-    llm = ChatBedrock(client=bedrock_runtime_client(), model_id=settings.bedrock_chat_model,
-                     region_name=settings.aws_region, model_kwargs={'temperature': 0})
+    llm = ChatGoogleGenerativeAI(model=settings.gemini_chat_model,
+                                 google_api_key=settings.gemini_api_key, temperature=0)
     return LLMRails(cfg, llm=llm)
 
 def validate(text):
