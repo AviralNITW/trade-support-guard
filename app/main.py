@@ -96,7 +96,8 @@ def chat(req: ChatRequest):
     except Exception as e:
         logging.getLogger(__name__).exception('Chat workflow failed')
         event(thread,'error',{'error_type':type(e).__name__,'message':str(e)[:300]})
-        raise HTTPException(500,'Workflow failed; inspect server logs and /api/events/{thread_id}.')
+        detail = f'Workflow failed ({type(e).__name__}): {str(e)[:240]}'
+        raise HTTPException(500, detail)
 
 
 @app.post('/api/approve')
