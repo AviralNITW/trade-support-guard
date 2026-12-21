@@ -9,6 +9,17 @@ const send = document.querySelector('#send');
 
 function scrollChat() { chat.scrollTop = chat.scrollHeight; }
 
+function renderMarkdown(text) {
+  const esc = String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const html = esc
+    .replace(/\*\*([^*\n]+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/__(.+?)__/g, '<strong>$1</strong>')
+    .replace(/`([^`\n]+?)`/g, '<code>$1</code>')
+    .replace(/(^|[^*])\*([^*\n]+?)\*(?!\*)/g, '$1<em>$2</em>')
+    .replace(/^\s*[*-]\s+/gm, '• ');
+  return { __html: html };
+}
+
 function bubble(text, cls) {
   const row = document.createElement('div');
   row.className = 'msg ' + (cls === 'user' ? 'user' : 'ai') + (cls === 'error' ? ' error' : '');
@@ -17,7 +28,8 @@ function bubble(text, cls) {
   avatar.textContent = cls === 'user' ? 'You' : (cls === 'error' ? '!' : 'S');
   const body = document.createElement('div');
   body.className = 'body';
-  body.textContent = text;
+  if (cls === 'user') body.textContent = text;
+  else body.innerHTML = renderMarkdown(text).__html;
   row.append(avatar, body);
   chat.append(row);
   scrollChat();

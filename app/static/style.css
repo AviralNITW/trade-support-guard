@@ -75,6 +75,10 @@ h2{margin:0;font:600 15px/1.2 var(--sans);letter-spacing:.01em;text-transform:up
 .msg .body{padding:11px 14px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere;
   background:#f1ede3;border:1px solid #e7e0d2;border-top-left-radius:5px}
 .msg.user .body{background:var(--ink);color:#f7f4ee;border-color:var(--ink);border-top-left-radius:14px;border-top-right-radius:5px}
+.msg .body strong{font-weight:600;color:var(--ink)}
+.msg.user .body strong{color:#fff}
+.msg .body em{font-style:italic}
+.msg .body code{font:12.5px/1.4 var(--mono);background:rgba(20,24,31,.07);padding:1px 5px;border-radius:5px}
 .msg.error .body{background:#fff1ec;border-color:#f7c9b8;color:#8f2d0e}
 .msg.error .avatar{background:var(--accent)}
 .typing{display:inline-flex;gap:4px;padding:4px 2px}
