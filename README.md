@@ -310,6 +310,9 @@ ENABLE_NEMO=false
 | `GEMINI_API_KEY` | Yes | — | Google Gemini API key from Google AI Studio |
 | `GEMINI_CHAT_MODEL` | No | `gemini-3.5-flash-lite` | Gemini chat model ID (alias: `GEMINI_MODEL`) |
 | `GEMINI_EMBED_MODEL` | No | `gemini-embedding-001` | Gemini embedding model ID |
+| `ADMIN_API_KEY` | No | — | Key for admin endpoints (`/api/orders`, `/api/memory`, `/api/refund-requests`). Empty = endpoints disabled. Send as `X-Admin-Key` or `Authorization: Bearer <key>` |
+| `RATE_LIMIT_PER_MINUTE` | No | `20` | Max `/api/chat` and `/api/approve` requests per IP per minute. `0` disables it |
+| `DEBUG_ERRORS` | No | `false` | Set `true` only for temporary debugging to show real error text in chat responses |
 | `RIUS_API_KEY` | No | — | Enables Rius initialization when provided |
 | `RIUS_SERVICE_NAME` | No | `enterprise-multi-agent` | Rius service name |
 | `RIUS_CAPTURE_CONTENT` | No | `false` | Whether Rius captures request content |
@@ -440,7 +443,9 @@ Approval-required response:
 | `GET` | `/api/events/{thread_id}` | Agent execution event trace |
 | `GET` | `/api/refund-requests/{thread_id}` | Refund requests and decisions |
 
-The orders, memory, refund, and history endpoints expose teaching/demo data without authentication. They must be protected before deployment to an internet-facing environment.
+Admin endpoints (`/api/orders`, `/api/memory/{thread_id}`, `/api/refund-requests/{thread_id}`) require `ADMIN_API_KEY` in the `X-Admin-Key` header (or `Authorization: Bearer <key>`). They return `503` while the key is not set. The app also sends security headers and limits chat/approve requests per IP.
+
+`/api/history/{thread_id}` and `/api/events/{thread_id}` are open so the console can show the trace. They rely on the random UUID thread id as the secret.
 
 ---
 
@@ -625,7 +630,7 @@ Before production deployment:
 - Configure structured application logging and alerting
 - Add metrics for latency, model errors, guardrail blocks, and approval times
 
-The included [Dockerfile](Dockerfile) defines a Python 3.12 Uvicorn runtime. Before container builds, ensure every path referenced by the Dockerfile exists and that runtime environment variables are supplied through your platform's secret system.
+The included [Dockerfile](Dockerfile) defines a Python 3.12 Uvicorn runtime and copies `app/`, `data/`, and `main.py`. Runtime environment variables come from your platform's secret system. Vercel deploys the app through root `main.py`; GitHub Actions (`.github/workflows/cicd.yaml`) only runs syntax checks, unit tests, and the offline eval.
 
 ---
 

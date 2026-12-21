@@ -1,10 +1,11 @@
 """FastAPI API: Supabase Postgres + pgvector and Google Gemini, durable conversation, isolated memory."""
-import uuid, json, logging
+import hmac, time, uuid, json, logging, threading
+from collections import deque
 from pathlib import Path
 import rius
 from langgraph.checkpoint.postgres import PostgresSaver
 from langgraph.types import Command
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
@@ -22,6 +23,62 @@ app.mount('/static', StaticFiles(directory=BASE/'static'), name='static')
 templates = Jinja2Templates(directory=BASE/'templates')
 workflow = None
 _checkpoint_context = None
+
+
+# --- Basic abuse protection (per warm instance, best effort) ---
+_hits: dict[str, deque] = {}
+_hits_lock = threading.Lock()
+
+
+def _rate_limited(ip: str) -> bool:
+    limit = settings.rate_limit_per_minute
+    if limit <= 0:
+        return False
+    now = time.time()
+    with _hits_lock:
+        if len(_hits) > 5000:
+            for key in [k for k, v in _hits.items() if not v or now - v[-1] > 60]:
+                _hits.pop(key, None)
+        q = _hits.setdefault(ip, deque())
+        while q and now - q[0] > 60:
+            q.popleft()
+        if len(q) >= limit:
+            return True
+        q.append(now)
+    return False
+
+
+def require_admin(x_admin_key: str | None = Header(default=None),
+                  authorization: str | None = Header(default=None)):
+    """Admin endpoints stay closed until ADMIN_API_KEY is set."""
+    expected = settings.admin_api_key
+    if not expected:
+        raise HTTPException(503, 'Admin endpoints are disabled: set ADMIN_API_KEY to enable.')
+    supplied = x_admin_key or ''
+    if not supplied and authorization and authorization.lower().startswith('bearer '):
+        supplied = authorization[7:].strip()
+    if not supplied or not hmac.compare_digest(supplied, expected):
+        raise HTTPException(401, 'Invalid or missing admin key.')
+
+
+@app.middleware('http')
+async def security_middleware(request: Request, call_next):
+    if request.method == 'POST' and request.url.path in ('/api/chat', '/api/approve'):
+        ip = (request.headers.get('x-forwarded-for') or '').split(',')[0].strip() or (request.client.host if request.client else 'unknown')
+        if _rate_limited(ip):
+            from fastapi.responses import JSONResponse
+            return JSONResponse({'detail': 'Too many requests. Please wait a minute.'}, status_code=429)
+    response = await call_next(request)
+    response.headers['X-Content-Type-Options'] = 'nosniff'
+    response.headers['X-Frame-Options'] = 'DENY'
+    response.headers['Referrer-Policy'] = 'no-referrer'
+    response.headers['Permissions-Policy'] = 'camera=(), microphone=(), geolocation=()'
+    response.headers['Content-Security-Policy'] = (
+        "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; "
+        "font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; "
+        "base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+    )
+    return response
 
 
 
@@ -96,7 +153,8 @@ def chat(req: ChatRequest):
     except Exception as e:
         logging.getLogger(__name__).exception('Chat workflow failed')
         event(thread,'error',{'error_type':type(e).__name__,'message':str(e)[:300]})
-        detail = f'Workflow failed ({type(e).__name__}): {str(e)[:240]}'
+        detail = (f'Workflow failed ({type(e).__name__}): {str(e)[:240]}'
+                  if settings.debug_errors else 'Workflow failed. Please try again.')
         raise HTTPException(500, detail)
 
 
@@ -130,7 +188,7 @@ def health():
 def knowledge():
     return {'documents':[{'id':d['id'],'title':d['title']} for d in policies()], 'source':'supabase-pgvector'}
 
-@app.get('/api/orders')
+@app.get('/api/orders', dependencies=[Depends(require_admin)])
 def orders():
     # Local teaching dashboard only: protect this endpoint before internet deployment.
     with connect() as c:
@@ -140,13 +198,13 @@ def orders():
 @app.get('/api/history/{thread_id}')
 def conversation_history(thread_id: str): return history(thread_id)
 
-@app.get('/api/memory/{thread_id}')
+@app.get('/api/memory/{thread_id}', dependencies=[Depends(require_admin)])
 def memory_info(thread_id: str):
     # Never expose this unauthenticated in public deployments.
     return {'thread_id':thread_id,'facts':facts(thread_id),
             'namespace':'customer-memory','vector_store':'supabase-pgvector'}
 
-@app.get('/api/refund-requests/{thread_id}')
+@app.get('/api/refund-requests/{thread_id}', dependencies=[Depends(require_admin)])
 def refund_requests(thread_id: str):
     # Development-only: do not expose this endpoint without authentication.
     with connect() as c:

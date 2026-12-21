@@ -13,13 +13,16 @@ class Settings(BaseSettings):
     )
     gemini_embed_model: str = DEFAULT_EMBED_MODEL
     database_url: str = ''
+    admin_api_key: str = ''
+    rate_limit_per_minute: int = 20
+    debug_errors: bool = False
     rius_api_key: str = ''
     rius_service_name: str = 'enterprise-multi-agent'
     rius_capture_content: bool = False
     enable_nemo: bool = False
     model_config = SettingsConfigDict(env_file='.env', extra='ignore')
 
-    @field_validator('gemini_api_key', 'database_url', mode='before')
+    @field_validator('gemini_api_key', 'database_url', 'admin_api_key', mode='before')
     @classmethod
     def _strip_text(cls, value):
         return value.strip().strip('"\'') if isinstance(value, str) else value

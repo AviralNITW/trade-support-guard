@@ -6,8 +6,8 @@
 
 | Step | File | What to implement |
 |---|---|---|
-| 1 | `requirements.txt` | Add FastAPI, LangGraph, Bedrock, Pinecone, PostgreSQL, NeMo, and other dependencies. |
-| 2 | `.env` | Configure AWS, Pinecone, Render PostgreSQL, and Rius credentials. Never commit this file. |
+| 1 | `requirements.txt` | Add FastAPI, LangGraph, Google Gemini, Supabase pgvector, PostgreSQL, and other dependencies. |
+| 2 | `.env` | Configure Supabase PostgreSQL, Gemini, and Rius credentials. Never commit this file. |
 | 3 | `app/config.py` | Load environment variables with Pydantic Settings. |
 | 4 | `data/orders.json` | Create sample customer orders. |
 | 5 | `data/policies.json` | Create sample refund, shipping, and return policies. |
@@ -15,16 +15,16 @@
 
 **Example:** A customer asks about `ORD-1002`. PostgreSQL returns the order's current status and amount.
 
-## Phase 2 — AWS Bedrock and Pinecone
+## Phase 2 — Google Gemini and Supabase pgvector
 
 | Step | File | What to implement |
 |---|---|---|
-| 7 | `app/services/aws_client.py` | Create the AWS Bedrock client. |
+| 7 | `app/services/llm.py` | Create the Gemini chat client. |
 | 8 | `app/services/llm.py` | Configure Amazon Nova Lite to generate AI responses. |
-| 9 | `app/services/memory.py` | Configure Pinecone, embeddings, policy retrieval, and semantic memory. |
+| 9 | `app/services/memory.py` | Configure Gemini embeddings, pgvector policy retrieval, and semantic memory. |
 | 10 | `app/services/facts.py` | Extract customer facts such as names and preferences. |
 
-**Example:** The customer asks, "What is your refund policy?" Pinecone retrieves relevant policy information and Bedrock helps generate the answer.
+**Example:** The customer asks, "What is your refund policy?" Supabase pgvector retrieves relevant policy information and Gemini helps generate the answer.
 
 ## Phase 3 — NeMo Guardrails
 
@@ -34,7 +34,7 @@
 | 12 | `rails/rails.co` | Define conversational safety rules. |
 | 13 | `app/services/guardrails.py` | Integrate guardrail checks into the application. |
 
-**Example:** A request to reveal an AWS secret key should be refused. Keep secrets protected at the backend too.
+**Example:** A request to reveal an API secret key should be refused. Keep secrets protected at the backend too.
 
 ## Phase 4 — LangGraph Multi-Agent System
 
@@ -44,7 +44,7 @@ Build the workflow in this order:
 
 1. **Shared state and Supervisor Agent:** Define workflow data and decide which agent should run.
 2. **Order Agent:** Retrieve order information from PostgreSQL.
-3. **Policy Agent:** Retrieve company policies from Pinecone.
+3. **Policy Agent:** Retrieve company policies from Supabase pgvector.
 4. **Refund Agent and HITL:** Check refund eligibility and pause when human approval is required.
 5. **Answer Agent:** Generate the final customer response.
 6. **Graph builder:** Connect nodes using LangGraph edges and conditional routing.
