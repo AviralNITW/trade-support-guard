@@ -1,5 +1,7 @@
 # trade-support-guard
 
+**Live demo:** https://trade-support-guard-b7gxaybkj-aviral-mishras-projects-ff8b4a3b.vercel.app/
+
 ## Custom Extensions
 
 To harden the workflow for high-scale financial/trading support environments, this repository adds deterministic guardrails and an offline evaluation harness:
