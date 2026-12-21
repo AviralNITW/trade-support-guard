@@ -1,6 +1,6 @@
 # trade-support-guard
 
-**Live demo:** https://trade-support-guard-b7gxaybkj-aviral-mishras-projects-ff8b4a3b.vercel.app/
+**Live demo:** https://trade-support-guard.vercel.app/
 
 ## Custom Extensions
 
