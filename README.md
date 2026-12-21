@@ -171,7 +171,7 @@ Start a refund for ORD-1002.
 | Web framework | FastAPI |
 | Agent workflow | LangGraph and LangChain Core |
 | Generative AI | Google Gemini |
-| Chat model | Gemini Flash (`gemini-2.5-flash`) |
+| Chat model | Gemini Flash (`gemini-3.5-flash-lite`) |
 | Embeddings | Gemini Embeddings (`gemini-embedding-001`) |
 | Vector search | Supabase pgvector |
 | Transactional database | PostgreSQL |
@@ -290,7 +290,7 @@ DATABASE_URL=postgresql://postgres.<project-ref>:<password>@aws-1-<region>.poole
 
 # Google Gemini
 GEMINI_API_KEY=your-gemini-key
-GEMINI_CHAT_MODEL=gemini-2.5-flash
+GEMINI_CHAT_MODEL=gemini-3.5-flash-lite
 GEMINI_EMBED_MODEL=gemini-embedding-001
 
 # Optional observability
@@ -308,7 +308,7 @@ ENABLE_NEMO=false
 |---|---:|---|---|
 | `DATABASE_URL` | Yes | — | PostgreSQL connection URL used for application data and LangGraph checkpoints |
 | `GEMINI_API_KEY` | Yes | — | Google Gemini API key from Google AI Studio |
-| `GEMINI_CHAT_MODEL` | No | `gemini-2.5-flash` | Gemini chat model ID |
+| `GEMINI_CHAT_MODEL` | No | `gemini-3.5-flash-lite` | Gemini chat model ID (alias: `GEMINI_MODEL`) |
 | `GEMINI_EMBED_MODEL` | No | `gemini-embedding-001` | Gemini embedding model ID |
 | `RIUS_API_KEY` | No | — | Enables Rius initialization when provided |
 | `RIUS_SERVICE_NAME` | No | `enterprise-multi-agent` | Rius service name |
