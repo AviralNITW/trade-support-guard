@@ -1,8 +1,6 @@
 # trade-support-guard
 
-> **Upstream Attribution (MIT License):** Built on top of [entbappy/Enterprise-Multi-Agent-Customer-Support-System](https://github.com/entbappy/Enterprise-Multi-Agent-Customer-Support-System) (Copyright (c) 2026 BAPPY AHMED). The original `LICENSE` file and core LangGraph/FastAPI architecture remain intact.
-
-## Custom Extensions Added in This Fork
+## Custom Extensions
 
 To harden the workflow for high-scale financial/trading support environments, this repository adds deterministic guardrails and an offline evaluation harness:
 
@@ -248,8 +246,8 @@ AWS and Pinecone accounts may generate usage charges. PostgreSQL should be a pri
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/entbappy/Enterprise-Multi-Agent-Customer-Support-System.git
-cd Enterprise-Multi-Agent-Customer-Support-System
+git clone https://github.com/AviralNITW/trade-support-guard.git
+cd trade-support-guard
 ```
 
 ### 2. Create a Python environment
