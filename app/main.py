@@ -37,9 +37,12 @@ def startup():
     checkpointer = _checkpoint_context.__enter__()
     checkpointer.setup()
     workflow = build(checkpointer)
-    # Fail startup loudly if Gemini embedding ingestion cannot initialize.
-    result = seed_policies(policies())
-    event('system', 'knowledge_seeded', result)
+    try:
+        result = seed_policies(policies())
+        event('system', 'knowledge_seeded', result)
+    except Exception:
+        # Do not take the whole site down if Gemini embedding fails; the app keeps serving.
+        logging.getLogger(__name__).exception('Policy seeding failed')
 
 
 

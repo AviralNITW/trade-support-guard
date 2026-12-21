@@ -27,6 +27,8 @@ def _lit(vector):
 @lru_cache(maxsize=1)
 def ensure_schema():
     with connect() as c:
+        # Serialize schema creation across cold-start instances (same key as db.init).
+        c.execute('SELECT pg_advisory_xact_lock(778811)')
         c.execute('CREATE EXTENSION IF NOT EXISTS vector')
         c.execute(f'''CREATE TABLE IF NOT EXISTS vector_memories(
             id TEXT PRIMARY KEY,
@@ -41,12 +43,23 @@ def ensure_schema():
 def seed_policies(docs):
     ensure_schema()
     with connect() as c:
-        for doc in docs:
-            content = f"{doc['title']}\n{doc['body']}"
+        rows = c.execute('SELECT id, text FROM vector_memories WHERE namespace=%s',
+                         ('company-policy',)).fetchall()
+    existing = {r['id']: r['text'] for r in rows}
+    pending = []
+    for doc in docs:
+        content = f"{doc['title']}\n{doc['body']}"
+        if existing.get(f"policy:{doc['id']}") != content:
+            pending.append((f"policy:{doc['id']}", content))
+    if not pending:
+        return {'indexed': 0, 'skipped': len(docs), 'namespace': 'company-policy'}
+    vectors = [(pid, content, embedding(content)) for pid, content in pending]
+    with connect() as c:
+        for pid, content, vector in vectors:
             c.execute('INSERT INTO vector_memories(id,namespace,text,embedding) VALUES(%s,%s,%s,%s::vector) '
                       'ON CONFLICT(id) DO UPDATE SET text=EXCLUDED.text, embedding=EXCLUDED.embedding, updated_at=now()',
-                      (f"policy:{doc['id']}", 'company-policy', content, _lit(embedding(content))))
-    return {'indexed': len(docs), 'namespace': 'company-policy'}
+                      (pid, 'company-policy', content, _lit(vector)))
+    return {'indexed': len(pending), 'skipped': len(docs) - len(pending), 'namespace': 'company-policy'}
 
 def search_policies(question, top_k=4):
     ensure_schema()
