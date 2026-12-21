@@ -12,11 +12,11 @@ function scrollChat() { chat.scrollTop = chat.scrollHeight; }
 function renderMarkdown(text) {
   const esc = String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const html = esc
+    .replace(/^\s*[*-]\s+/gm, '• ')
     .replace(/\*\*([^*\n]+?)\*\*/g, '<strong>$1</strong>')
     .replace(/__(.+?)__/g, '<strong>$1</strong>')
     .replace(/`([^`\n]+?)`/g, '<code>$1</code>')
-    .replace(/(^|[^*])\*([^*\n]+?)\*(?!\*)/g, '$1<em>$2</em>')
-    .replace(/^\s*[*-]\s+/gm, '• ');
+    .replace(/(^|[^*])\*([^\s*][^*\n]*?)\*(?!\*)/g, '$1<em>$2</em>');
   return { __html: html };
 }
 
